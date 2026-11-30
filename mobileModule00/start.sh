@@ -1,10 +1,12 @@
 #!/usr/bin/env bash
 set -e
 
-export PUB_CACHE=/goinfre/lgracia-/.pub-cache
-export GRADLE_USER_HOME=/goinfre/lgracia-/.gradle
-export ANDROID_HOME=/goinfre/lgracia-/android/sdk
-export ANDROID_SDK_ROOT="$ANDROID_HOME"
+export PATH="$ANDROID_SDK_ROOT/platform-tools:$PATH"
+export PATH="$ANDROID_SDK_ROOT/cmdline-tools/latest/bin:$PATH"
+export PUB_CACHE="/goinfre/lgracia-/.pub-cache"
+export GRADLE_USER_HOME="/goinfre/lgracia-/.gradle"
+export ANDROID_HOME=/goinfre/lgracia-/flutter/android/sdk
+export ANDROID_SDK_ROOT="/goinfre/lgracia-/flutter/android/sdk"
 
 PROJECT=/home/lgracia-/goinfre/Piscine-Mobile---0
 
