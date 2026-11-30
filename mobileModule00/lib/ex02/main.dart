@@ -32,6 +32,12 @@ class MyHomePage extends StatefulWidget {
 }
 
 class _MyHomePageState extends State<MyHomePage> {
+  String expression = "";
+  String result = "";
+  void _onDebug(String value) {
+    debugPrint(value);
+  }
+
   @override
   Widget build(BuildContext context) {
     final List<String> numbers = [
@@ -45,26 +51,164 @@ class _MyHomePageState extends State<MyHomePage> {
       '8',
       '9',
       '0',
+      '.',
     ];
+    final List<String> operators = ['+', '-', '÷', '×'];
+    final List<String> actions = ['AC', 'C', '='];
+
+    final List<String> allButtons = [...actions, ...numbers, ...operators];
+
+    final bool isLandscape =
+        MediaQuery.of(context).orientation == Orientation.landscape;
+
+    // Tamaños adaptativos para el área de texto
+    final double displayFontSize = isLandscape ? 22 : 40;
+    final double displayPaddingV = isLandscape ? 2 : 12;
+    final double displayPaddingH = isLandscape ? 12 : 16;
+    final double gap = isLandscape ? 8 : 10;
 
     return Scaffold(
       appBar: AppBar(centerTitle: true, title: const Text('Calculator')),
-      body: Center(
-        child: GridView.builder(
-          itemCount: numbers.length,
-          gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
-            crossAxisCount: 3,
-            crossAxisSpacing: 10,
-            mainAxisSpacing: 10,
+      body: SafeArea(
+        bottom: false,
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            // Pantalla 1: expresión
+            Container(
+              padding: EdgeInsets.symmetric(
+                horizontal: displayPaddingH,
+                vertical: displayPaddingV,
+              ),
+              alignment: Alignment.bottomRight,
+              child: Text(
+                expression.isEmpty ? '0' : expression,
+                style: TextStyle(
+                  fontSize: displayFontSize,
+                  fontWeight: FontWeight.bold,
+                  color: const Color.fromARGB(255, 109, 79, 146),
+                ),
+                textAlign: TextAlign.end,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+              ),
+            ),
+
+            // Pantalla 2: resultado
+            Container(
+              padding: EdgeInsets.symmetric(
+                horizontal: displayPaddingH,
+                vertical: displayPaddingV,
+              ),
+              alignment: Alignment.bottomRight,
+              child: Text(
+                result.isEmpty ? '0' : result,
+                style: TextStyle(
+                  fontSize: displayFontSize,
+                  fontWeight: FontWeight.bold,
+                ),
+                textAlign: TextAlign.end,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+              ),
+            ),
+            Expanded(
+              child: Padding(
+                padding: EdgeInsets.all(isLandscape ? 8 : 16),
+                child: Column(
+                  children: [
+                    Expanded(
+                      flex: 4, // proporcional a la cantidad de botones
+                      child: Row(
+                        crossAxisAlignment: CrossAxisAlignment.stretch,
+                        children: [
+                          Expanded(
+                            flex: 3, // proporcional a la cantidad de botones
+                            child: _buildGroupGrid(
+                              buttons: numbers, // 11
+                              columns: 3,
+                              spacing: gap,
+                              isLandscape: isLandscape,
+                            ),
+                          ),
+                          SizedBox(width: gap),
+
+                          Expanded(
+                            flex: 1,
+                            child: _buildGroupGrid(
+                              buttons: operators, // 4
+                              columns: 1,
+                              spacing: gap,
+                              isLandscape: isLandscape,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                    SizedBox(height: gap),
+
+                    Expanded(
+                      flex: 1,
+                      child: _buildGroupGrid(
+                        buttons: actions, // 3
+                        columns: 3, // 3 columnas para que quepan exactos
+                        spacing: gap,
+                        isLandscape: isLandscape,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _buildGroupGrid({
+    required List<String> buttons,
+    required int columns,
+    required double spacing,
+    required bool isLandscape,
+  }) {
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        final int rows = (buttons.length / columns).ceil();
+        final double totalSpacingH = spacing * (columns - 1);
+        final double totalSpacingV = spacing * (rows - 1);
+
+        final double cellWidth =
+            (constraints.maxWidth - totalSpacingH) / columns;
+        final double cellHeight =
+            (constraints.maxHeight - totalSpacingV) / rows;
+
+        final double aspectRatio = cellWidth / cellHeight;
+
+        return GridView.builder(
+          physics: const NeverScrollableScrollPhysics(),
+          padding: EdgeInsets.zero,
+          itemCount: buttons.length,
+          gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
+            crossAxisCount: columns,
+            crossAxisSpacing: spacing,
+            mainAxisSpacing: spacing,
+            childAspectRatio: aspectRatio,
           ),
           itemBuilder: (context, index) {
             return ElevatedButton(
-              onPressed: () {},
-              child: Text(numbers[index]),
+              onPressed: () => _onDebug(buttons[index]),
+              child: FittedBox(
+                fit: BoxFit.scaleDown,
+                child: Text(
+                  buttons[index],
+                  style: TextStyle(fontSize: isLandscape ? 20 : 24),
+                ),
+              ),
             );
           },
-        ),
-      ),
+        );
+      },
     );
   }
 }
