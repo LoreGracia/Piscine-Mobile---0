@@ -46,31 +46,74 @@ class _MyHomePageState extends State<MyHomePage> {
 
   final List<CalcStep> steps = [];
   int i = 0;
+  bool restart = false;
   void _onDebug(String value) {
     debugPrint(value);
   }
 
   void _onNumber(String value) {
     debugPrint(value);
+    if (restart) {
+      expression += result;
+      result = "";
+      restart = false;
+    }
+    if (value == '.' && (steps[i].n.isEmpty || steps[i].n.endsWith('.'))) {
+      return;
+    }
+    if (steps.isEmpty) {
+      steps.add(CalcStep('', ''));
+    }
+    if (steps[i].operator.isNotEmpty) {
+      steps.add(CalcStep('', ''));
+      i++;
+    }
     result += value;
     steps[i].n += value;
   }
 
+  void _onOperator(String value) {
+    debugPrint(value);
+    if (steps[i].n.isEmpty) return;
+    result += value;
+    steps[i].operator = value;
+  }
+
   double _calculate() {
-    double res = double.parse(steps[0].n);
-    for (var i = 1; i != steps.length; i--) {
+    // if (steps[i].operator.isNotEmpty) steps[i].operator = "";
+    final List<CalcStep> temp = [];
+    temp.add(CalcStep(steps[0].n, steps[0].operator));
+    for (var i = 0, j = 0; i != steps.length - 1; i++) {
       switch (steps[i].operator) {
-        case '+':
-          res += double.parse(steps[i].n);
-          break;
-        case '-':
-          res -= double.parse(steps[i].n);
-          break;
         case '÷':
-          res /= double.parse(steps[i].n);
+          double tmp =
+              (double.tryParse(temp[i + j].n) ?? 0) /
+              (double.tryParse(steps[i + 1].n) ?? 0);
+          temp[i + j].n = tmp.toString();
+          temp[i + j].operator = steps[i + 1].operator;
+          j--;
           break;
         case '×':
-          res *= double.parse(steps[i].n);
+          double tmp =
+              (double.tryParse(temp[i + j].n) ?? 0) *
+              (double.tryParse(steps[i + 1].n) ?? 0);
+          temp[i + j].n = tmp.toString();
+          temp[i + j].operator = steps[i + 1].operator;
+          j--;
+          break;
+        default:
+          temp.add(CalcStep(steps[i].n, steps[i].operator));
+          break;
+      }
+    }
+    double res = double.tryParse(temp[0].n) ?? 0;
+    for (var i = 0; i != temp.length - 1; i++) {
+      switch (temp[i].operator) {
+        case '+':
+          res += double.tryParse(temp[i + 1].n) ?? 0;
+          break;
+        case '-':
+          res -= double.tryParse(temp[i + 1].n) ?? 0;
           break;
       }
     }
@@ -79,15 +122,43 @@ class _MyHomePageState extends State<MyHomePage> {
 
   void _onEqual(String value) {
     debugPrint(value);
-    if (steps[i].n.isEmpty) return;
+    result += value;
+    if (steps.isEmpty || steps[i].n.isEmpty) return;
     expression = result;
     result = _calculate().toString();
     i = 0;
+    steps.clear();
+    steps[i].n = result;
+    restart = true;
+  }
+
+  void _onDelete(String value) {
+    debugPrint(value);
+    expression = "";
+    result = "";
+    n = "";
+    operator = "";
+    steps.clear;
+    i = 0;
+    restart = false;
   }
 
   void _onBack(String value) {
     debugPrint(value);
-    if (i == 0 && steps[i].n.isEmpty) return;
+    if (steps.isEmpty && steps[i].n.isEmpty) return;
+    if (steps[i].operator.isEmpty) {
+      if (steps[i].n.isEmpty) {
+        i--;
+        steps.removeLast();
+        return;
+      } else {
+        steps[i].n = steps[i].n.substring(0, steps[i].n.length - 1);
+        return;
+      }
+    } else {
+      steps[i].operator = "";
+      return;
+    }
   }
 
   @override
@@ -106,7 +177,11 @@ class _MyHomePageState extends State<MyHomePage> {
       '.',
     ];
     final List<String> operators = ['+', '-', '÷', '×'];
-    final List<String> actions = ['AC', 'C', '='];
+    final Map<String, void Function(String)> actions = {
+      'AC': _onDelete,
+      'C': _onBack,
+      '=': _onEqual,
+    };
 
     final bool isLandscape =
         MediaQuery.of(context).orientation == Orientation.landscape;
@@ -164,18 +239,19 @@ class _MyHomePageState extends State<MyHomePage> {
                 child: Column(
                   children: [
                     Expanded(
-                      flex: 4, // proporcional a la cantidad de botones
+                      flex: 4,
                       child: Row(
                         crossAxisAlignment: CrossAxisAlignment.stretch,
                         children: [
                           Expanded(
-                            flex: 3, // proporcional a la cantidad de botones
+                            flex: 3,
                             child: _buildGroupGrid(
-                              buttons: numbers, // 11
+                              buttons: numbers,
                               columns: 3,
                               spacing: gap,
                               isLandscape: isLandscape,
                               color: Theme.of(context).primaryColorDark,
+                              onPressed: _onNumber,
                             ),
                           ),
                           SizedBox(width: gap),
@@ -183,11 +259,12 @@ class _MyHomePageState extends State<MyHomePage> {
                           Expanded(
                             flex: 1,
                             child: _buildGroupGrid(
-                              buttons: operators, // 4
+                              buttons: operators,
                               columns: 1,
                               spacing: gap,
                               isLandscape: isLandscape,
                               color: Color.fromARGB(255, 37, 29, 40),
+                              onPressed: _onOperator,
                             ),
                           ),
                         ],
@@ -198,11 +275,12 @@ class _MyHomePageState extends State<MyHomePage> {
                     Expanded(
                       flex: 1,
                       child: _buildGroupGrid(
-                        buttons: actions, // 3
-                        columns: 3, // 3 columnas para que quepan exactos
+                        buttons: actions.keys.toList(),
+                        columns: 3,
                         spacing: gap,
                         isLandscape: isLandscape,
                         color: Color.fromARGB(255, 57, 42, 68),
+                        onPressed: (label) => actions[label]?.call(label),
                       ),
                     ),
                   ],
@@ -221,6 +299,7 @@ class _MyHomePageState extends State<MyHomePage> {
     required double spacing,
     required bool isLandscape,
     required Color color,
+    required void Function(String) onPressed,
   }) {
     return LayoutBuilder(
       builder: (context, constraints) {
@@ -248,7 +327,7 @@ class _MyHomePageState extends State<MyHomePage> {
           itemBuilder: (context, index) {
             return ElevatedButton(
               style: ElevatedButton.styleFrom(backgroundColor: color),
-              onPressed: () => _onDebug(buttons[index]),
+              onPressed: () => onPressed(buttons[index]),
               child: FittedBox(
                 fit: BoxFit.scaleDown,
                 child: Text(
