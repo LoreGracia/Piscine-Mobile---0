@@ -17,7 +17,7 @@ class MyApp extends StatelessWidget {
           brightness: Brightness.dark,
         ),
       ),
-      home: const MyHomePage(title: 'ex00'),
+      home: const MyHomePage(title: 'ex02'),
     );
   }
 }
@@ -56,12 +56,9 @@ class _MyHomePageState extends State<MyHomePage> {
     final List<String> operators = ['+', '-', '÷', '×'];
     final List<String> actions = ['AC', 'C', '='];
 
-    final List<String> allButtons = [...actions, ...numbers, ...operators];
-
     final bool isLandscape =
         MediaQuery.of(context).orientation == Orientation.landscape;
 
-    // Tamaños adaptativos para el área de texto
     final double displayFontSize = isLandscape ? 22 : 40;
     final double displayPaddingV = isLandscape ? 2 : 12;
     final double displayPaddingH = isLandscape ? 12 : 16;
@@ -74,7 +71,6 @@ class _MyHomePageState extends State<MyHomePage> {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            // Pantalla 1: expresión
             Container(
               padding: EdgeInsets.symmetric(
                 horizontal: displayPaddingH,
@@ -86,15 +82,13 @@ class _MyHomePageState extends State<MyHomePage> {
                 style: TextStyle(
                   fontSize: displayFontSize,
                   fontWeight: FontWeight.bold,
-                  color: const Color.fromARGB(255, 109, 79, 146),
+                  color: Theme.of(context).highlightColor,
                 ),
                 textAlign: TextAlign.end,
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,
               ),
             ),
-
-            // Pantalla 2: resultado
             Container(
               padding: EdgeInsets.symmetric(
                 horizontal: displayPaddingH,
@@ -129,6 +123,7 @@ class _MyHomePageState extends State<MyHomePage> {
                               columns: 3,
                               spacing: gap,
                               isLandscape: isLandscape,
+                              color: Theme.of(context).primaryColorDark,
                             ),
                           ),
                           SizedBox(width: gap),
@@ -140,6 +135,7 @@ class _MyHomePageState extends State<MyHomePage> {
                               columns: 1,
                               spacing: gap,
                               isLandscape: isLandscape,
+                              color: Color.fromARGB(255, 37, 29, 40),
                             ),
                           ),
                         ],
@@ -154,6 +150,7 @@ class _MyHomePageState extends State<MyHomePage> {
                         columns: 3, // 3 columnas para que quepan exactos
                         spacing: gap,
                         isLandscape: isLandscape,
+                        color: Color.fromARGB(255, 57, 42, 68),
                       ),
                     ),
                   ],
@@ -171,6 +168,7 @@ class _MyHomePageState extends State<MyHomePage> {
     required int columns,
     required double spacing,
     required bool isLandscape,
+    required Color color,
   }) {
     return LayoutBuilder(
       builder: (context, constraints) {
@@ -197,6 +195,7 @@ class _MyHomePageState extends State<MyHomePage> {
           ),
           itemBuilder: (context, index) {
             return ElevatedButton(
+              style: ElevatedButton.styleFrom(backgroundColor: color),
               onPressed: () => _onDebug(buttons[index]),
               child: FittedBox(
                 fit: BoxFit.scaleDown,
