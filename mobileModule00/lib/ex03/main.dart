@@ -31,11 +31,63 @@ class MyHomePage extends StatefulWidget {
   State<MyHomePage> createState() => _MyHomePageState();
 }
 
+class CalcStep {
+  String n;
+  String operator;
+
+  CalcStep(this.n, this.operator);
+}
+
 class _MyHomePageState extends State<MyHomePage> {
   String expression = "";
   String result = "";
+  String n = "";
+  String operator = "";
+
+  final List<CalcStep> steps = [];
+  int i = 0;
   void _onDebug(String value) {
     debugPrint(value);
+  }
+
+  void _onNumber(String value) {
+    debugPrint(value);
+    result += value;
+    steps[i].n += value;
+  }
+
+  double _calculate() {
+    double res = double.parse(steps[0].n);
+    for (var i = 1; i != steps.length; i--) {
+      switch (steps[i].operator) {
+        case '+':
+          res += double.parse(steps[i].n);
+          break;
+        case '-':
+          res -= double.parse(steps[i].n);
+          break;
+        case '÷':
+          res /= double.parse(steps[i].n);
+          break;
+        case '×':
+          res *= double.parse(steps[i].n);
+          break;
+      }
+    }
+    return res;
+  }
+
+  void _onEqual(String value) {
+    debugPrint(value);
+    if (steps[i].n.isEmpty) return;
+    expression = result;
+    result = _calculate().toString();
+    i = 0;
+  }
+
+  void _onBack(String value) {
+    debugPrint(value);
+    if (i == 0 && steps[i].n.isEmpty) return;
   }
 
   @override

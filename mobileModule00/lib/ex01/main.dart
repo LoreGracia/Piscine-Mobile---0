@@ -17,7 +17,7 @@ class MyApp extends StatelessWidget {
           brightness: Brightness.dark,
         ),
       ),
-      home: const MyHomePage(title: 'ex00'),
+      home: const MyHomePage(title: 'ex01'),
     );
   }
 }
