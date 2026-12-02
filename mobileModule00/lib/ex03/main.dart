@@ -60,7 +60,7 @@ class _MyHomePageState extends State<MyHomePage> {
       debugPrint("NUEVO STEP");
     }
     if (value == '.') {
-      if (steps[i].n.isEmpty) {
+      if (steps[i].n.isEmpty && steps[i].n == '-') {
         setState(() {
           buffer += '0';
         });
@@ -85,10 +85,10 @@ class _MyHomePageState extends State<MyHomePage> {
     if (steps.isEmpty) {
       steps.add(CalcStep('', ''));
     }
+    if (steps[i].n == '-') return;
     if (value == '-') {
       if (steps[i].n.isNotEmpty && steps[i].operator.isNotEmpty) {
-        if (steps[i].n == '-') return;
-        debugPrint("NEGATIVE NUMBER $i");
+        debugPrint("NEGATIVE NUMBER");
         steps.add(CalcStep('', ''));
         i++;
         debugPrint("NUEVO STEP");
@@ -97,9 +97,8 @@ class _MyHomePageState extends State<MyHomePage> {
           steps[i].n += value;
         });
         return;
-      } else {
-        if (steps[i].n == '-') return;
-        debugPrint("NEGATIVE NUMBER $i");
+      } else if (steps[i].n.isEmpty) {
+        debugPrint("NEGATIVE NUMBER A");
         setState(() {
           buffer += value;
           steps[i].n += value;
@@ -107,11 +106,7 @@ class _MyHomePageState extends State<MyHomePage> {
         return;
       }
     }
-    if (steps[i].n.isEmpty && steps[i].n != '-') {
-      if (i > 0) {
-        steps.removeLast();
-        i--;
-      }
+    if (steps[i].n.isEmpty) {
       return;
     }
     setState(() {
@@ -170,10 +165,14 @@ class _MyHomePageState extends State<MyHomePage> {
 
   void _onEqual(String value) {
     debugPrint(value);
+    if (steps.isEmpty) return;
     setState(() {
       buffer += value;
     });
-    if (steps.isEmpty || (steps[i].n.isEmpty && steps[i].n != '-')) return;
+    if (steps[i].n.isEmpty || steps[i].n == '-') {
+      steps.removeLast();
+      i--;
+    }
     String res = _calculate().toString();
     debugPrint("RESULT $res");
     setState(() {
