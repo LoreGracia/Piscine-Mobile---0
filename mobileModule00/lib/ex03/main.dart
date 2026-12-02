@@ -1,3 +1,5 @@
+import 'dart:js_interop';
+
 import 'package:material_ui/material_ui.dart';
 
 void main() {
@@ -39,43 +41,85 @@ class CalcStep {
 }
 
 class _MyHomePageState extends State<MyHomePage> {
-  String expression = "";
-  String result = "";
+  String history = "";
+  String buffer = "";
   String n = "";
   String operator = "";
 
   final List<CalcStep> steps = [];
   int i = 0;
-  bool restart = false;
-  void _onDebug(String value) {
-    debugPrint(value);
-  }
 
   void _onNumber(String value) {
     debugPrint(value);
-    if (restart) {
-      expression += result;
-      result = "";
-      restart = false;
-    }
-    if (value == '.' && (steps[i].n.isEmpty || steps[i].n.endsWith('.'))) {
-      return;
-    }
     if (steps.isEmpty) {
       steps.add(CalcStep('', ''));
     }
     if (steps[i].operator.isNotEmpty) {
       steps.add(CalcStep('', ''));
       i++;
+      debugPrint("NUEVO STEP");
     }
-    result += value;
+    if (value == '.') {
+      if (steps[i].n.isEmpty) {
+        setState(() {
+          buffer += '0';
+        });
+        steps[i].n += '0';
+      }
+      if (steps[i].n.contains('.')) {
+        return;
+      }
+    }
+    setState(() {
+      buffer += value;
+    });
     steps[i].n += value;
+    debugPrint("ADDED ${steps[i].n}");
+    if (i != 0) {
+      debugPrint("ADDED ${steps[i - 1].n}");
+    }
   }
 
   void _onOperator(String value) {
     debugPrint(value);
-    if (steps[i].n.isEmpty) return;
-    result += value;
+    if (steps.isEmpty) {
+      steps.add(CalcStep('', ''));
+    }
+    if (value == '-') {
+      if (steps[i].n.isNotEmpty && steps[i].operator.isNotEmpty) {
+        if (steps[i].n == '-') return;
+        debugPrint("NEGATIVE NUMBER $i");
+        steps.add(CalcStep('', ''));
+        i++;
+        debugPrint("NUEVO STEP");
+        setState(() {
+          buffer += value;
+          steps[i].n += value;
+        });
+        return;
+      } else {
+        if (steps[i].n == '-') return;
+        debugPrint("NEGATIVE NUMBER $i");
+        setState(() {
+          buffer += value;
+          steps[i].n += value;
+        });
+        return;
+      }
+    }
+    if (steps[i].n.isEmpty && steps[i].n != '-') {
+      if (i > 0) {
+        steps.removeLast();
+        i--;
+      }
+      return;
+    }
+    setState(() {
+      if (steps[i].operator.isNotEmpty) {
+        buffer = buffer.substring(0, buffer.length - 1);
+      }
+      buffer += value;
+    });
     steps[i].operator = value;
   }
 
@@ -102,7 +146,7 @@ class _MyHomePageState extends State<MyHomePage> {
           j--;
           break;
         default:
-          temp.add(CalcStep(steps[i].n, steps[i].operator));
+          temp.add(CalcStep(steps[i + 1].n, steps[i + 1].operator));
           break;
       }
     }
@@ -113,6 +157,10 @@ class _MyHomePageState extends State<MyHomePage> {
           res += double.tryParse(temp[i + 1].n) ?? 0;
           break;
         case '-':
+          String a = (double.tryParse(temp[i].n) ?? 0).toString();
+          String b = (double.tryParse(temp[i + 1].n) ?? 0).toString();
+          debugPrint("RESTA $a - $b");
+          debugPrint((double.tryParse(temp[i + 1].n) ?? 0).toString());
           res -= double.tryParse(temp[i + 1].n) ?? 0;
           break;
       }
@@ -122,25 +170,32 @@ class _MyHomePageState extends State<MyHomePage> {
 
   void _onEqual(String value) {
     debugPrint(value);
-    result += value;
-    if (steps.isEmpty || steps[i].n.isEmpty) return;
-    expression = result;
-    result = _calculate().toString();
+    setState(() {
+      buffer += value;
+    });
+    if (steps.isEmpty || (steps[i].n.isEmpty && steps[i].n != '-')) return;
+    String res = _calculate().toString();
+    debugPrint("RESULT $res");
+    setState(() {
+      history = buffer;
+      buffer = res;
+    });
     i = 0;
     steps.clear();
-    steps[i].n = result;
-    restart = true;
+    steps.add(CalcStep('', ''));
+    steps[i].n = res;
   }
 
   void _onDelete(String value) {
     debugPrint(value);
-    expression = "";
-    result = "";
+    setState(() {
+      history = "";
+      buffer = "";
+    });
     n = "";
     operator = "";
-    steps.clear;
+    steps.clear();
     i = 0;
-    restart = false;
   }
 
   void _onBack(String value) {
@@ -148,17 +203,22 @@ class _MyHomePageState extends State<MyHomePage> {
     if (steps.isEmpty && steps[i].n.isEmpty) return;
     if (steps[i].operator.isEmpty) {
       if (steps[i].n.isEmpty) {
+        debugPrint("hola");
         i--;
         steps.removeLast();
-        return;
       } else {
         steps[i].n = steps[i].n.substring(0, steps[i].n.length - 1);
+        setState(() {
+          buffer = buffer.substring(0, buffer.length - 1);
+        });
         return;
       }
-    } else {
-      steps[i].operator = "";
-      return;
     }
+    steps[i].operator = '';
+    setState(() {
+      buffer = buffer.substring(0, buffer.length - 1);
+    });
+    return;
   }
 
   @override
@@ -205,7 +265,7 @@ class _MyHomePageState extends State<MyHomePage> {
               ),
               alignment: Alignment.bottomRight,
               child: Text(
-                expression.isEmpty ? '0' : expression,
+                history.isEmpty ? '0' : history,
                 style: TextStyle(
                   fontSize: displayFontSize,
                   fontWeight: FontWeight.bold,
@@ -223,7 +283,7 @@ class _MyHomePageState extends State<MyHomePage> {
               ),
               alignment: Alignment.bottomRight,
               child: Text(
-                result.isEmpty ? '0' : result,
+                buffer.isEmpty ? '0' : buffer,
                 style: TextStyle(
                   fontSize: displayFontSize,
                   fontWeight: FontWeight.bold,
