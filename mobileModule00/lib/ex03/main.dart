@@ -62,10 +62,8 @@ class _MyHomePageState extends State<MyHomePage> {
     if (steps[i].operator.isNotEmpty) {
       steps.add(CalcStep('', ''));
       i++;
-      debugPrint("NUEVO STEP");
     }
     if (value == '.') {
-      debugPrint("pasa");
       if (steps[i].n.isEmpty || steps[i].n == '-') {
         setState(() {
           buffer += '0';
@@ -80,10 +78,6 @@ class _MyHomePageState extends State<MyHomePage> {
       buffer += value;
     });
     steps[i].n += value;
-    debugPrint("ADDED ${steps[i].n}");
-    if (i != 0) {
-      debugPrint("ADDED ${steps[i - 1].n}");
-    }
   }
 
   void _onOperator(String value) {
@@ -99,17 +93,14 @@ class _MyHomePageState extends State<MyHomePage> {
     if (steps[i].n == '-') return;
     if (value == '-') {
       if (steps[i].n.isNotEmpty && steps[i].operator.isNotEmpty) {
-        debugPrint("NEGATIVE NUMBER");
         steps.add(CalcStep('', ''));
         i++;
-        debugPrint("NUEVO STEP");
         setState(() {
           buffer += value;
           steps[i].n += value;
         });
         return;
       } else if (steps[i].n.isEmpty) {
-        debugPrint("NEGATIVE NUMBER A");
         setState(() {
           buffer += value;
           steps[i].n += value;
@@ -165,14 +156,11 @@ class _MyHomePageState extends State<MyHomePage> {
         case '-':
           String a = (double.tryParse(temp[i].n) ?? 0).toString();
           String b = (double.tryParse(temp[i + 1].n) ?? 0).toString();
-          debugPrint("RESTA $a - $b");
-          debugPrint((double.tryParse(temp[i + 1].n) ?? 0).toString());
           res -= double.tryParse(temp[i + 1].n) ?? 0;
           break;
       }
     }
     if (res.isInfinite || res.isNaN) error = true;
-    debugPrint("ERROR $error");
     return res;
   }
 
@@ -187,7 +175,6 @@ class _MyHomePageState extends State<MyHomePage> {
       i--;
     }
     String res = _calculate().toString();
-    debugPrint("RESULT $res");
     if (error) {
       setState(() {
         history = buffer;
@@ -227,7 +214,6 @@ class _MyHomePageState extends State<MyHomePage> {
     if (steps.isEmpty || (i == 0 && steps[i].n.isEmpty)) return;
     if (steps[i].operator.isEmpty) {
       if (steps[i].n.isEmpty) {
-        debugPrint("hola");
         i--;
         steps.removeLast();
       } else {
