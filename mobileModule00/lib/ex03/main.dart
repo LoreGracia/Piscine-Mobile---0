@@ -45,12 +45,17 @@ class _MyHomePageState extends State<MyHomePage> {
   String buffer = "";
   String n = "";
   String operator = "";
-
+  bool error = false;
   final List<CalcStep> steps = [];
   int i = 0;
 
   void _onNumber(String value) {
     debugPrint(value);
+    if (error) {
+      history += buffer;
+      buffer = "";
+      error = false;
+    }
     if (steps.isEmpty) {
       steps.add(CalcStep('', ''));
     }
@@ -60,7 +65,8 @@ class _MyHomePageState extends State<MyHomePage> {
       debugPrint("NUEVO STEP");
     }
     if (value == '.') {
-      if (steps[i].n.isEmpty && steps[i].n == '-') {
+      debugPrint("pasa");
+      if (steps[i].n.isEmpty || steps[i].n == '-') {
         setState(() {
           buffer += '0';
         });
@@ -82,6 +88,11 @@ class _MyHomePageState extends State<MyHomePage> {
 
   void _onOperator(String value) {
     debugPrint(value);
+    if (error) {
+      history += buffer;
+      buffer = "";
+      error = false;
+    }
     if (steps.isEmpty) {
       steps.add(CalcStep('', ''));
     }
@@ -160,6 +171,8 @@ class _MyHomePageState extends State<MyHomePage> {
           break;
       }
     }
+    if (res.isInfinite || res.isNaN) error = true;
+    debugPrint("ERROR $error");
     return res;
   }
 
@@ -175,14 +188,21 @@ class _MyHomePageState extends State<MyHomePage> {
     }
     String res = _calculate().toString();
     debugPrint("RESULT $res");
-    setState(() {
-      history = buffer;
-      buffer = res;
-    });
+    if (error) {
+      setState(() {
+        history = buffer;
+        buffer = "Not allowed";
+      });
+    } else {
+      setState(() {
+        history = buffer;
+        buffer = res;
+      });
+    }
     i = 0;
     steps.clear();
     steps.add(CalcStep('', ''));
-    steps[i].n = res;
+    if (!error) steps[i].n = res;
   }
 
   void _onDelete(String value) {
@@ -199,7 +219,12 @@ class _MyHomePageState extends State<MyHomePage> {
 
   void _onBack(String value) {
     debugPrint(value);
-    if (steps.isEmpty && steps[i].n.isEmpty) return;
+    if (error) {
+      history += buffer;
+      buffer = "";
+      error = false;
+    }
+    if (steps.isEmpty || (i == 0 && steps[i].n.isEmpty)) return;
     if (steps[i].operator.isEmpty) {
       if (steps[i].n.isEmpty) {
         debugPrint("hola");
