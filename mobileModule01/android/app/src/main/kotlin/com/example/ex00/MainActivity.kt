@@ -1,4 +1,4 @@
-package com.example.ex00
+package com.example.weather_app
 
 import io.flutter.embedding.android.FlutterActivity
 

@@ -1,4 +1,4 @@
-# ex00
+# weather_app
 
 A new Flutter project.
 

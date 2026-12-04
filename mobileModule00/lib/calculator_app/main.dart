@@ -19,7 +19,7 @@ class MyApp extends StatelessWidget {
           brightness: Brightness.dark,
         ),
       ),
-      home: const MyHomePage(title: 'ex02'),
+      home: const MyHomePage(title: 'calculator_app'),
     );
   }
 }
