@@ -37,13 +37,21 @@ class MyHomePage extends StatefulWidget {
   State<MyHomePage> createState() => _MyHomePageState();
 }
 
+class Tabs {
+  final String label;
+  final IconData icon;
+  final Widget widget;
+
+  Tabs(this.label, this.icon, this.widget);
+}
+
 class _MyHomePageState extends State<MyHomePage> {
   int i = 0;
 
-  final List<Widget> _paginas = [
-    const Currently(),
-    const Today(),
-    const Weekly(),
+  final List<Tabs> _tabs = [
+    Tabs('Currently', Icons.schedule, const Currently()),
+    Tabs('Today', Icons.today, const Today()),
+    Tabs('Weekly', Icons.date_range, const Weekly()),
   ];
 
   @override
@@ -54,7 +62,7 @@ class _MyHomePageState extends State<MyHomePage> {
         title: const Text("Weather"),
         backgroundColor: Color.fromARGB(255, 65, 49, 78),
       ),
-      body: _paginas[i],
+      body: _tabs[i].widget,
       bottomNavigationBar: NavigationBar(
         selectedIndex: i,
         onDestinationSelected: (int index) {
@@ -62,10 +70,9 @@ class _MyHomePageState extends State<MyHomePage> {
             i = index;
           });
         },
-        destinations: const [
-          NavigationDestination(icon: Icon(Icons.home), label: 'Inicio'),
-          NavigationDestination(icon: Icon(Icons.search), label: 'Buscar'),
-          NavigationDestination(icon: Icon(Icons.person), label: 'Perfil'),
+        destinations: [
+          for (final tab in _tabs)
+            NavigationDestination(icon: Icon(tab.icon), label: tab.label),
         ],
       ),
     );
