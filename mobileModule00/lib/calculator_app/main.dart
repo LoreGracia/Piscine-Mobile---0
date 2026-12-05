@@ -43,7 +43,6 @@ class CalcStep {
 class _MyHomePageState extends State<MyHomePage> {
   String history = "";
   String buffer = "";
-  String n = "";
   String operator = "";
   bool error = false;
   final List<CalcStep> steps = [];
@@ -154,8 +153,6 @@ class _MyHomePageState extends State<MyHomePage> {
           res += double.tryParse(temp[i + 1].n) ?? 0;
           break;
         case '-':
-          String a = (double.tryParse(temp[i].n) ?? 0).toString();
-          String b = (double.tryParse(temp[i + 1].n) ?? 0).toString();
           res -= double.tryParse(temp[i + 1].n) ?? 0;
           break;
       }
@@ -198,7 +195,6 @@ class _MyHomePageState extends State<MyHomePage> {
       history = "";
       buffer = "";
     });
-    n = "";
     operator = "";
     steps.clear();
     i = 0;

@@ -5,6 +5,6 @@ class Today extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Center(child: Text("Currently"));
+    return Center(child: Text("Today"));
   }
 }

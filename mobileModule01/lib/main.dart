@@ -36,6 +36,7 @@ class _MyAppState extends State<MyApp> {
     });
   }
 
+  @override
   Widget build(BuildContext context) {
     return MaterialApp(
       title: 'Weather_app',
@@ -82,20 +83,41 @@ class Tabs {
   Tabs(this.label, this.icon, this.widget);
 }
 
-class _MyHomePageState extends State<MyHomePage> {
-  int i = 0;
-
+class _MyHomePageState extends State<MyHomePage>
+    with SingleTickerProviderStateMixin {
   final List<Tabs> _tabs = [
     Tabs('Currently', Icons.schedule, const Currently()),
     Tabs('Today', Icons.today, const Today()),
     Tabs('Weekly', Icons.date_range, const Weekly()),
   ];
+
+  late final TabController _tabController;
+
+  @override
+  void initState() {
+    super.initState();
+    _tabController = TabController(
+      length: 3,
+      vsync: this,
+    ); // índice 0 por defecto
+  }
+
+  void _onLocation() {
+    debugPrint("MyLocation");
+  }
+
+  @override
+  void dispose() {
+    _tabController.dispose();
+    super.dispose();
+  }
+
   @override
   Widget build(BuildContext context) {
     return Scaffold(
       appBar: AppBar(
         centerTitle: true,
-        toolbarHeight: kToolbarHeight + 16.0,
+        toolbarHeight: kToolbarHeight + 24,
         title: SearchAnchor(
           enableTapHandling: false,
           builder: (BuildContext context, SearchController controller) {
@@ -111,16 +133,6 @@ class _MyHomePageState extends State<MyHomePage> {
                 controller.openView();
               },
               leading: const Icon(Icons.search),
-              trailing: <Widget>[
-                Tooltip(
-                  message: 'Geolocation',
-                  child: IconButton(
-                    isSelected: null,
-                    onPressed: null,
-                    icon: const Icon(Icons.location_on),
-                  ),
-                ),
-              ],
             );
           },
           suggestionsBuilder:
@@ -139,6 +151,13 @@ class _MyHomePageState extends State<MyHomePage> {
               },
         ),
         actions: [
+          Tooltip(
+            message: 'Geolocation',
+            child: IconButton(
+              onPressed: _onLocation,
+              icon: const Icon(Icons.location_on),
+            ),
+          ),
           Tooltip(
             message: 'Change brightness mode', // Tooltip para accesibilidad[reference:1]
             child: IconButton(
@@ -164,18 +183,17 @@ class _MyHomePageState extends State<MyHomePage> {
           ),
         ],
       ),
-      body: _tabs[i].widget,
-      bottomNavigationBar: NavigationBar(
-        selectedIndex: i,
-        onDestinationSelected: (int index) {
-          setState(() {
-            i = index;
-          });
-        },
-        destinations: [
-          for (final tab in _tabs)
-            NavigationDestination(icon: Icon(tab.icon), label: tab.label),
-        ],
+      body: TabBarView(
+        controller: _tabController,
+        children: [for (final tab in _tabs) tab.widget],
+      ),
+      bottomNavigationBar: BottomAppBar(
+        child: TabBar(
+          controller: _tabController,
+          tabs: [
+            for (final tab in _tabs) Tab(icon: Icon(tab.icon), text: tab.label),
+          ],
+        ),
       ),
     );
   }
