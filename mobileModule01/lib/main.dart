@@ -1,5 +1,3 @@
-import 'dart:js_interop';
-
 import 'package:material_ui/material_ui.dart';
 
 import 'currently.dart';
@@ -10,28 +8,67 @@ void main() {
   runApp(const MyApp());
 }
 
-class MyApp extends StatelessWidget {
+class MyApp extends StatefulWidget {
   const MyApp({super.key});
 
   @override
+  State<MyApp> createState() => _MyAppState();
+}
+
+class _MyAppState extends State<MyApp> {
+  ThemeMode _themeMode = ThemeMode.system;
+
+  @override
+  void initState() {
+    super.initState();
+    _themeMode =
+        WidgetsBinding.instance.platformDispatcher.platformBrightness ==
+            Brightness.dark
+        ? ThemeMode.dark
+        : ThemeMode.light;
+  }
+
+  void onToggleTheme() {
+    setState(() {
+      _themeMode = _themeMode == ThemeMode.dark
+          ? ThemeMode.light
+          : ThemeMode.dark;
+    });
+  }
+
   Widget build(BuildContext context) {
     return MaterialApp(
-      title: 'Flutter Demo',
+      title: 'Weather_app',
       theme: ThemeData(
-        colorScheme: .fromSeed(
+        colorScheme: ColorScheme.fromSeed(seedColor: const Color(0xffbb86fc)),
+      ),
+      darkTheme: ThemeData(
+        colorScheme: ColorScheme.fromSeed(
           seedColor: const Color(0xffbb86fc),
           brightness: Brightness.dark,
         ),
       ),
-      home: const MyHomePage(title: 'weather_app'),
+      themeMode: _themeMode,
+      home: MyHomePage(
+        title: 'weather_app',
+        themeMode: _themeMode,
+        onToggleTheme: onToggleTheme,
+      ),
     );
   }
 }
 
 class MyHomePage extends StatefulWidget {
-  const MyHomePage({super.key, required this.title});
+  const MyHomePage({
+    super.key,
+    required this.title,
+    required this.themeMode,
+    required this.onToggleTheme,
+  });
 
   final String title;
+  final ThemeMode themeMode;
+  final VoidCallback onToggleTheme;
 
   @override
   State<MyHomePage> createState() => _MyHomePageState();
@@ -53,13 +90,12 @@ class _MyHomePageState extends State<MyHomePage> {
     Tabs('Today', Icons.today, const Today()),
     Tabs('Weekly', Icons.date_range, const Weekly()),
   ];
-  bool isDark = false;
   @override
   Widget build(BuildContext context) {
     return Scaffold(
       appBar: AppBar(
         centerTitle: true,
-        backgroundColor: Color.fromARGB(255, 65, 49, 78),
+        toolbarHeight: kToolbarHeight + 16.0,
         title: SearchAnchor(
           enableTapHandling: false,
           builder: (BuildContext context, SearchController controller) {
@@ -77,16 +113,11 @@ class _MyHomePageState extends State<MyHomePage> {
               leading: const Icon(Icons.search),
               trailing: <Widget>[
                 Tooltip(
-                  message: 'Change brightness mode',
+                  message: 'Geolocation',
                   child: IconButton(
-                    isSelected: isDark,
-                    onPressed: () {
-                      setState(() {
-                        isDark = !isDark;
-                      });
-                    },
-                    icon: const Icon(Icons.wb_sunny_outlined),
-                    selectedIcon: const Icon(Icons.brightness_2_outlined),
+                    isSelected: null,
+                    onPressed: null,
+                    icon: const Icon(Icons.location_on),
                   ),
                 ),
               ],
@@ -107,6 +138,31 @@ class _MyHomePageState extends State<MyHomePage> {
                 });
               },
         ),
+        actions: [
+          Tooltip(
+            message: 'Change brightness mode', // Tooltip para accesibilidad[reference:1]
+            child: IconButton(
+              // El estado inicial ya está corregido en tu código, lo mantenemos.
+              isSelected: widget.themeMode == ThemeMode.dark,
+              onPressed: widget.onToggleTheme,
+              icon: AnimatedSwitcher(
+                duration: const Duration(milliseconds: 300),
+                transitionBuilder: (child, animation) =>
+                    RotationTransition(turns: animation, child: child),
+                child: Icon(Icons.wb_sunny_outlined, key: const Key('sun')),
+              ),
+              selectedIcon: AnimatedSwitcher(
+                duration: const Duration(milliseconds: 300),
+                transitionBuilder: (child, animation) =>
+                    RotationTransition(turns: animation, child: child),
+                child: Icon(
+                  Icons.brightness_2_outlined,
+                  key: const Key('moon'),
+                ),
+              ),
+            ),
+          ),
+        ],
       ),
       body: _tabs[i].widget,
       bottomNavigationBar: NavigationBar(
