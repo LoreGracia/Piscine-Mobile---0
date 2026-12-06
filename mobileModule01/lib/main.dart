@@ -85,13 +85,15 @@ class Tabs {
 
 class _MyHomePageState extends State<MyHomePage>
     with SingleTickerProviderStateMixin {
-  final List<Tabs> _tabs = [
-    Tabs('Currently', Icons.schedule, const Currently()),
-    Tabs('Today', Icons.today, const Today()),
-    Tabs('Weekly', Icons.date_range, const Weekly()),
+  String _city = '';
+  List<Tabs> get _tabs => [
+    Tabs('Currently', Icons.schedule, Currently(city: _city)),
+    Tabs('Today', Icons.today, Today(city: _city)),
+    Tabs('Weekly', Icons.date_range, Weekly(city: _city)),
   ];
 
   late final TabController _tabController;
+  final SearchController _searchController = SearchController();
 
   @override
   void initState() {
@@ -103,13 +105,21 @@ class _MyHomePageState extends State<MyHomePage>
   }
 
   void _onLocation() {
-    debugPrint("MyLocation");
+    _loadWeather("Geolocation");
   }
 
   @override
   void dispose() {
     _tabController.dispose();
+    _searchController.dispose();
     super.dispose();
+  }
+
+  List<String> cities = ['Barcelona', 'Madrid', 'Paris', 'London'];
+  void _loadWeather(String c) {
+    setState(() {
+      _city = c;
+    });
   }
 
   @override
@@ -119,7 +129,14 @@ class _MyHomePageState extends State<MyHomePage>
         centerTitle: true,
         toolbarHeight: kToolbarHeight + 24,
         title: SearchAnchor(
+          searchController: _searchController,
           enableTapHandling: false,
+          shrinkWrap: true,
+          viewConstraints: const BoxConstraints(maxHeight: 320),
+          viewOnSubmitted: (value) {
+            _loadWeather(value);
+            _searchController.closeView(value);
+          },
           builder: (BuildContext context, SearchController controller) {
             return SearchBar(
               controller: controller,
@@ -129,25 +146,35 @@ class _MyHomePageState extends State<MyHomePage>
               onTap: () {
                 controller.openView();
               },
-              onChanged: (_) {
+              onChanged: (value) {
                 controller.openView();
+              },
+              onSubmitted: (value) {
+                controller.closeView(value);
+                _loadWeather(value);
               },
               leading: const Icon(Icons.search),
             );
           },
           suggestionsBuilder:
               (BuildContext context, SearchController controller) {
-                return List<ListTile>.generate(5, (int index) {
-                  final String item = 'item $index';
-                  return ListTile(
-                    title: Text(item),
-                    onTap: () {
-                      setState(() {
-                        controller.closeView(item);
-                      });
-                    },
-                  );
-                });
+                final query = controller.text.toLowerCase();
+
+                if (query.isEmpty) {
+                  return []; // o sugerencias populares
+                }
+                return cities
+                    .where((c) => c.toLowerCase().contains(query))
+                    .map(
+                      (c) => ListTile(
+                        title: Text(c),
+                        onTap: () {
+                          controller.closeView(c);
+                          _loadWeather(c);
+                        },
+                      ),
+                    )
+                    .toList();
               },
         ),
         actions: [
