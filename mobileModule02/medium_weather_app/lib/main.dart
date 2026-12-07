@@ -96,35 +96,58 @@ class _MyHomePageState extends State<MyHomePage>
   late final TabController _tabController;
   final SearchController _searchController = SearchController();
 
-  // Future<Position> _determinePosition() async {
-  //   bool serviceEnabled = await Geolocator.isLocationServiceEnabled();
-  //   if (!serviceEnabled) throw Exception('Location services are disabled');
-  //   LocationPermission permission = await Geolocator.checkPermission();
-  //   if (permission == LocationPermission.denied) {
-  //     permission = await Geolocator.requestPermission();
-  //     if (permission == LocationPermission.denied) {
-  //       throw Exception('Location permission are denied');
-  //     }
-  //   }
-  //   if (permission == LocationPermission.deniedForever) {
-  //     throw Exception('Location permission are permanently denied');
-  //   }
-  //   return await Geolocator.getCurrentPosition(
-  //     desiredAccuracy: LocationAccuracy.high,
-  //   );
-  // }
+  Future<Position> _askForPosition() async {
+    bool serviceEnabled = await Geolocator.isLocationServiceEnabled();
+    if (!serviceEnabled) throw Exception('Location services are disabled');
+    LocationPermission permission = await Geolocator.checkPermission();
+    if (permission == LocationPermission.denied) {
+      permission = await Geolocator.requestPermission();
+      if (permission == LocationPermission.denied) {
+        throw Exception('Location permission are denied');
+      }
+    }
+    if (permission == LocationPermission.deniedForever) {
+      throw Exception('Location permission are permanently denied');
+    }
+    return await Geolocator.getCurrentPosition(
+      locationSettings: const LocationSettings(
+        accuracy: LocationAccuracy.high,
+        timeLimit: Duration(seconds: 15),
+      ),
+    );
+  }
+
+  bool _isLoadingLocation = false;
+
+  Future<void> _fetchLocation() async {
+    setState(() {
+      _isLoadingLocation = true;
+    });
+    try {
+      final position = await _askForPosition();
+      setState(() {
+        _city =
+            '${position.latitude.toStringAsFixed(4)}, '
+            '${position.longitude.toStringAsFixed(4)}';
+      });
+    } on Exception catch (e) {
+      final message = e.toString().replaceFirst('Exception: ', '');
+      if (mounted) {
+        ScaffoldMessenger.of(context)
+            .showSnackBar(SnackBar(content: Text(message)));
+      }
+    } finally {
+      setState(() {
+        _isLoadingLocation = false;
+      });
+    }
+  }
 
   @override
   void initState() {
     super.initState();
-    _tabController = TabController(
-      length: 3,
-      vsync: this,
-    ); // índice 0 por defecto
-  }
-
-  void _onLocation() {
-    _loadWeather("Geolocation");
+    _tabController = TabController(length: 3, vsync: this);
+    WidgetsBinding.instance.addPostFrameCallback((_) => _fetchLocation());
   }
 
   @override
@@ -180,7 +203,7 @@ class _MyHomePageState extends State<MyHomePage>
                 final query = controller.text.toLowerCase();
 
                 if (query.isEmpty) {
-                  return []; // o sugerencias populares
+                  return [];
                 }
                 return cities
                     .where((c) => c.toLowerCase().contains(query))
@@ -200,14 +223,19 @@ class _MyHomePageState extends State<MyHomePage>
           Tooltip(
             message: 'Geolocation',
             child: IconButton(
-              onPressed: _onLocation,
-              icon: const Icon(Icons.location_on),
+              onPressed: _isLoadingLocation ? null : _fetchLocation,
+              icon: _isLoadingLocation
+                  ? SizedBox(
+                      width: 20,
+                      height: 20,
+                      child: CircularProgressIndicator(strokeWidth: 2),
+                    )
+                  : const Icon(Icons.location_on),
             ),
           ),
           Tooltip(
-            message: 'Change brightness mode', // Tooltip para accesibilidad[reference:1]
+            message: 'Change brightness mode',
             child: IconButton(
-              // El estado inicial ya está corregido en tu código, lo mantenemos.
               isSelected: widget.themeMode == ThemeMode.dark,
               onPressed: widget.onToggleTheme,
               icon: AnimatedSwitcher(
