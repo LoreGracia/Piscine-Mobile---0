@@ -1,9 +1,11 @@
 import 'package:material_ui/material_ui.dart';
 
 class Currently extends StatelessWidget {
-  const Currently({super.key, required this.city});
+  const Currently({super.key, required this.city, required this.data});
 
   final String city;
+  final dynamic data;
+
   @override
   Widget build(BuildContext context) {
     return Column(
