@@ -212,10 +212,14 @@ class _MyHomePageState extends State<MyHomePage>
       //       '${position.longitude.toStringAsFixed(4)}';
       // });
     } catch (e) {
-      final message = e.toString().replaceFirst('Exception: ', '');
-      if (mounted) {
-        ScaffoldMessenger.of(context)
-            .showSnackBar(SnackBar(content: Text(message)));
+      if (e.toString().contains('OWM_API_KEY')) {
+        _setSearchError(_friendlyError(e));
+      } else {
+        final message = e.toString().replaceFirst('Exception: ', '');
+        if (mounted) {
+          ScaffoldMessenger.of(context)
+              .showSnackBar(SnackBar(content: Text(message)));
+        }
       }
     } finally {
       if (mounted) {
@@ -302,7 +306,7 @@ class _MyHomePageState extends State<MyHomePage>
   ) async {
     if (!mounted) return;
     setState(() => _city = label);
-
+    _lastSubmittedText = _city;
     try {
       final uri = Uri.parse(
         'https://api.openweathermap.org/data/2.5/weather'
@@ -342,6 +346,8 @@ class _MyHomePageState extends State<MyHomePage>
     final s = e.toString();
     return s.startsWith('Exception: ') ? s.substring('Exception: '.length) : s;
   }
+
+  String _lastSubmittedText = '';
 
   /*Error management end*/
 
@@ -455,8 +461,8 @@ class _MyHomePageState extends State<MyHomePage>
               content: Text(_searchError!),
               actions: [
                 TextButton(
-                  onPressed: () => _setSearchError(null),
-                  child: const Text('DISMISS'),
+                  onPressed: () => _searchByText(_lastSubmittedText),
+                  child: const Text('RETRY'),
                 ),
               ],
             ),
