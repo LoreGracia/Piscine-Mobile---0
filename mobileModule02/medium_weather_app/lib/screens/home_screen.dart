@@ -1,10 +1,13 @@
 import 'package:material_ui/material_ui.dart';
 
 import '../models/tabs.dart';
-import '../models/weather.dart';
+import '../models/current_weather.dart';
+import '../models/forecast_slot.dart';
+import '../models/daily_forecast.dart';
 import '../services/location_service.dart';
 import '../services/weather_service.dart';
 import '../utils/debouncer.dart';
+import '../utils/forecast_aggregator.dart';
 import 'currently.dart';
 import 'today.dart';
 import 'weekly.dart';
@@ -35,15 +38,17 @@ class _MyHomePageState extends State<MyHomePage>
   final Debouncer _debouncer = Debouncer();
 
   String _city = '';
-  Weather? _data;
+  CurrentWeather? _current;
+  List<ForecastSlot>? _today;
+  List<DailyForecast>? _weekly;
   String? _searchError; //for permanent error
   String _lastSubmittedText = ''; //to return last search
   bool _isLoadingLocation = false; //to avoid button spamming
 
   List<Tabs> get _tabs => [
-    Tabs('Currently', Icons.schedule, Currently(city: _city, data: _data)),
-    Tabs('Today', Icons.today, Today(city: _city, data: _data)),
-    Tabs('Weekly', Icons.date_range, Weekly(city: _city, data: _data)),
+    Tabs('Currently', Icons.schedule, Currently(city: _city, data: _current)),
+    Tabs('Today', Icons.today, Today(city: _city, data: _today)),
+    Tabs('Weekly', Icons.date_range, Weekly(city: _city, data: _weekly)),
   ];
 
   @override
@@ -115,9 +120,14 @@ class _MyHomePageState extends State<MyHomePage>
     setState(() => _city = label);
     _lastSubmittedText = _city;
     try {
-      final weather = await _weatherService.getCurrentWeather(lat, lon);
+      final current = await _weatherService.getCurrentWeather(lat, lon);
+      final slots = await _weatherService.getForecast(lat, lon);
       if (!mounted) return;
-      setState(() => _data = weather);
+      setState(() {
+        _current = current;
+        _today = ForecastAggregator.next24h(slots);
+        _weekly = ForecastAggregator.byDay(slots);
+      });
       _setSearchError(null);
     } catch (e) {
       // handleError(e);

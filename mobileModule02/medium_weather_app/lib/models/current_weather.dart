@@ -1,4 +1,4 @@
-class Weather {
+class CurrentWeather {
   final double temp;
   final double feelsLike;
   final String description;
@@ -6,7 +6,7 @@ class Weather {
   final int humidity;
   final double windSpeed;
 
-  const Weather({
+  const CurrentWeather({
     required this.temp,
     required this.feelsLike,
     required this.description,
@@ -15,13 +15,13 @@ class Weather {
     required this.windSpeed,
   });
 
-  factory Weather.fromJson(Map<String, dynamic> json) {
+  factory CurrentWeather.fromJson(Map<String, dynamic> json) {
     final main = json['main'] as Map<String, dynamic>;
     final weatherList = json['weather'] as List<dynamic>;
     final first = weatherList.first as Map<String, dynamic>;
     final wind = json['wind'] as Map<String, dynamic>;
 
-    return Weather(
+    return CurrentWeather(
       temp: (main['temp'] as num).toDouble(),
       feelsLike: (main['feels_like'] as num).toDouble(),
       description: first['description'] as String,
@@ -30,4 +30,5 @@ class Weather {
       windSpeed: (wind['speed'] as num).toDouble(),
     );
   }
+  double get windSpeedKmh => windSpeed * 3.6;
 }

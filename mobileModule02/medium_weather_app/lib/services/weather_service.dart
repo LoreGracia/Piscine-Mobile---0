@@ -4,7 +4,8 @@ import 'dart:convert';
 import 'package:http/http.dart' as http;
 
 import '../models/city.dart';
-import '../models/weather.dart';
+import '../models/current_weather.dart';
+import '../models/forecast_slot.dart';
 
 class WeatherService {
   final String apiKey;
@@ -60,16 +61,44 @@ class WeatherService {
     return City.fromJson(list.first as Map<String, dynamic>);
   }
 
-  Future<Weather> getCurrentWeather(double lat, double lon) async {
+  Future<CurrentWeather> getCurrentWeather(double lat, double lon) async {
     final uri = Uri.parse(
-      'https://api.openweathermap.org/data/2.5/weather?lat=$lat&lon=$lon&appid=$apiKey&units=metric',
+      'https://api.openweathermap.org/data/2.5/weather'
+      '?lat=$lat&lon=$lon&appid=$apiKey&units=metric&lang=es',
     );
     try {
       final res = await _client.get(uri).timeout(const Duration(seconds: 10));
       if (res.statusCode != 200) {
         throw Exception('Weather request failed (${res.statusCode})');
       }
-      return Weather.fromJson(jsonDecode(res.body) as Map<String, dynamic>);
+      return CurrentWeather.fromJson(
+        jsonDecode(res.body) as Map<String, dynamic>,
+      );
+    } on TimeoutException {
+      throw Exception('Request timed out. Check your connection.');
+    } on http.ClientException {
+      throw Exception('Connection failed. Check your internet.');
+    }
+  }
+
+  Future<List<ForecastSlot>> getForecast(double lat, double lon) async {
+    final uri = Uri.https('api.openweathermap.org', '/data/2.5/forecast', {
+      'lat': '$lat',
+      'lon': '$lon',
+      'appid': apiKey,
+      'units': 'metric',
+      'lang': 'es',
+    });
+    try {
+      final res = await _client.get(uri).timeout(const Duration(seconds: 10));
+      if (res.statusCode != 200) {
+        throw Exception('Forecast request failed (${res.statusCode})');
+      }
+      final json = jsonDecode(res.body) as Map<String, dynamic>;
+      final list = json['list'] as List<dynamic>;
+      return list
+          .map((e) => ForecastSlot.fromJson(e as Map<String, dynamic>))
+          .toList();
     } on TimeoutException {
       throw Exception('Request timed out. Check your connection.');
     } on http.ClientException {
