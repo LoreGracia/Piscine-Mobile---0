@@ -1,40 +1,44 @@
+import 'weather_code.dart';
+
 class ForecastSlot {
   final DateTime dateTime;
   final double temp;
   final double feelsLike;
-  final String description;
-  final String icon;
-  final double windSpeed; // m/s
-  final double pop; // probabilidad de precipitación 0..1
+  final int weatherCode;
+  final double windSpeed; // km/h
+  final double pop; // 0..1
 
   const ForecastSlot({
     required this.dateTime,
     required this.temp,
     required this.feelsLike,
-    required this.description,
-    required this.icon,
+    required this.weatherCode,
     required this.windSpeed,
     required this.pop,
   });
 
-  factory ForecastSlot.fromJson(Map<String, dynamic> json) {
-    final main = json['main'] as Map<String, dynamic>;
-    final weather = (json['weather'] as List).first as Map<String, dynamic>;
-    final wind = json['wind'] as Map<String, dynamic>;
-    return ForecastSlot(
-      dateTime: DateTime.parse(
-        (json['dt_txt'] as String).replaceFirst(' ', 'T'),
-      ),
-      temp: (main['temp'] as num).toDouble(),
-      feelsLike: (main['feels_like'] as num).toDouble(),
-      description: weather['description'] as String,
-      icon: weather['icon'] as String,
-      windSpeed: (wind['speed'] as num).toDouble(),
-      pop: ((json['pop'] as num?) ?? 0).toDouble(),
-    );
+  /// Parsea los arrays `hourly` de Open-Meteo en una lista de slots.
+  static List<ForecastSlot> listFromHourly(Map<String, dynamic> hourly) {
+    final times = (hourly['time'] as List).cast<String>();
+    final temps = (hourly['temperature_2m'] as List);
+    final feels = (hourly['apparent_temperature'] as List);
+    final codes = (hourly['weather_code'] as List);
+    final winds = (hourly['wind_speed_10m'] as List);
+    final pops = (hourly['precipitation_probability'] as List?) ?? [];
+
+    return List.generate(times.length, (i) {
+      return ForecastSlot(
+        dateTime: DateTime.parse(times[i]),
+        temp: (temps[i] as num).toDouble(),
+        feelsLike: (feels[i] as num).toDouble(),
+        weatherCode: codes[i] as int,
+        windSpeed: (winds[i] as num).toDouble(),
+        pop: pops.isEmpty ? 0 : ((pops[i] as num?) ?? 0) / 100.0,
+      );
+    });
   }
 
-  double get windSpeedKmh => windSpeed * 3.6;
+  String get description => WeatherCode.description(weatherCode);
 
   String get hourLabel => '${dateTime.hour.toString().padLeft(2, '0')}:00';
 }

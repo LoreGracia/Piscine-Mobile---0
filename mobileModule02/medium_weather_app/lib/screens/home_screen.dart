@@ -7,7 +7,6 @@ import '../models/daily_forecast.dart';
 import '../services/location_service.dart';
 import '../services/weather_service.dart';
 import '../utils/debouncer.dart';
-import '../utils/forecast_aggregator.dart';
 import 'currently.dart';
 import 'today.dart';
 import 'weekly.dart';
@@ -30,7 +29,6 @@ class MyHomePage extends StatefulWidget {
 
 class _MyHomePageState extends State<MyHomePage>
     with SingleTickerProviderStateMixin {
-  static const _apiKey = String.fromEnvironment('OWM_API_KEY');
   late final TabController _tabController;
   final SearchController _searchController = SearchController();
   late final WeatherService _weatherService;
@@ -54,7 +52,7 @@ class _MyHomePageState extends State<MyHomePage>
   @override
   void initState() {
     super.initState();
-    _weatherService = WeatherService(apiKey: _apiKey);
+    _weatherService = WeatherService();
     _tabController = TabController(length: 3, vsync: this);
     WidgetsBinding.instance.addPostFrameCallback((_) => _fetchLocation());
   }
@@ -120,13 +118,12 @@ class _MyHomePageState extends State<MyHomePage>
     setState(() => _city = label);
     _lastSubmittedText = _city;
     try {
-      final current = await _weatherService.getCurrentWeather(lat, lon);
-      final slots = await _weatherService.getForecast(lat, lon);
+      final bundle = await _weatherService.getWeather(lat, lon);
       if (!mounted) return;
       setState(() {
-        _current = current;
-        _today = ForecastAggregator.next24h(slots);
-        _weekly = ForecastAggregator.byDay(slots);
+        _current = bundle.current;
+        _today = bundle.hourly.take(24).toList(); // 24 h reales
+        _weekly = bundle.daily; // 7 días
       });
       _setSearchError(null);
     } catch (e) {

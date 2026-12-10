@@ -1,31 +1,33 @@
-import 'forecast_slot.dart';
+import 'weather_code.dart';
 
 class DailyForecast {
   final DateTime date;
-  final double minTemp;
   final double maxTemp;
-  final String description;
-  final String icon;
+  final double minTemp;
+  final int weatherCode;
 
   const DailyForecast({
     required this.date,
-    required this.minTemp,
     required this.maxTemp,
-    required this.description,
-    required this.icon,
+    required this.minTemp,
+    required this.weatherCode,
   });
 
-  factory DailyForecast.fromSlots(List<ForecastSlot> slots) {
-    final temps = slots.map((s) => s.temp);
-    final minT = temps.reduce((a, b) => a < b ? a : b);
-    final maxT = temps.reduce((a, b) => a > b ? a : b);
-    final mid = slots.length > 3 ? slots[3] : slots.first;
-    return DailyForecast(
-      date: slots.first.dateTime,
-      minTemp: minT,
-      maxTemp: maxT,
-      description: mid.description,
-      icon: mid.icon,
-    );
+  static List<DailyForecast> listFromDaily(Map<String, dynamic> daily) {
+    final times = (daily['time'] as List).cast<String>();
+    final maxT = daily['temperature_2m_max'] as List;
+    final minT = daily['temperature_2m_min'] as List;
+    final codes = daily['weather_code'] as List;
+
+    return List.generate(times.length, (i) {
+      return DailyForecast(
+        date: DateTime.parse(times[i]),
+        maxTemp: (maxT[i] as num).toDouble(),
+        minTemp: (minT[i] as num).toDouble(),
+        weatherCode: codes[i] as int,
+      );
+    });
   }
+
+  String get description => WeatherCode.description(weatherCode);
 }

@@ -13,15 +13,13 @@ class City {
     required this.lon,
   });
 
-  factory City.fromJson(Map<String, dynamic> json) {
-    return City(
-      name: json['name'] as String,
-      state: json['state'] as String?, // puede ser null
-      country: json['country'] as String,
-      lat: (json['lat'] as num).toDouble(),
-      lon: (json['lon'] as num).toDouble(),
-    );
-  }
+  factory City.fromJson(Map<String, dynamic> json) => City(
+    name: json['name'] as String,
+    state: json['admin1'] as String?,
+    country: json['country'] as String,
+    lat: (json['latitude'] as num).toDouble(),
+    lon: (json['longitude'] as num).toDouble(),
+  );
 
   String get displayName {
     final region = state ?? '';

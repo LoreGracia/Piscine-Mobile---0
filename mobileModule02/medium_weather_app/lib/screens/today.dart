@@ -35,7 +35,7 @@ class Today extends StatelessWidget {
                     title: Text(
                       '${s.temp.toStringAsFixed(0)}°C — ${s.description}',
                     ),
-                    trailing: Text('${s.windSpeedKmh.toStringAsFixed(0)} km/h'),
+                    trailing: Text('${s.windSpeed.toStringAsFixed(0)} km/h'),
                   );
                 },
               ),

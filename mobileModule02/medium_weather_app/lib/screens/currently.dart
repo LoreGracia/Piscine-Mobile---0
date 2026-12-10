@@ -29,7 +29,7 @@ class Currently extends StatelessWidget {
                       '${weather.temp.toStringAsFixed(1)}°C — '
                       '${weather.description}\n',
                     ),
-                    Text('${weather.windSpeedKmh.toString()} km/h'),
+                    Text('${weather.windSpeed.toString()} km/h'),
                   ],
                 );
               },

@@ -4,74 +4,33 @@ import 'dart:convert';
 import 'package:http/http.dart' as http;
 
 import '../models/city.dart';
-import '../models/current_weather.dart';
-import '../models/forecast_slot.dart';
+import '../models/weather_bundle.dart';
 
 class WeatherService {
-  final String apiKey;
   final http.Client _client;
+  WeatherService({http.Client? client}) : _client = client ?? http.Client();
 
-  WeatherService({required this.apiKey, http.Client? client})
-    : _client = client ?? http.Client();
-  Future<List<City>> searchCities(String query) async {
-    if (apiKey.isEmpty) {
-      throw Exception('API key not configured. Restart with --dart-define.');
-    }
-    if (query.isEmpty) return [];
-    if (query.length > 100) {
-      throw Exception('Search term is too long.');
-    }
-
-    final uri = Uri.https('api.openweathermap.org', '/geo/1.0/direct', {
-      'q': query,
-      'limit': '5',
-      'appid': apiKey,
+  Future<WeatherBundle> getWeather(double lat, double lon) async {
+    final uri = Uri.https('api.open-meteo.com', '/v1/forecast', {
+      'latitude': '$lat',
+      'longitude': '$lon',
+      'current':
+          'temperature_2m,apparent_temperature,relative_humidity_2m,'
+          'weather_code,wind_speed_10m',
+      'hourly':
+          'temperature_2m,apparent_temperature,weather_code,'
+          'wind_speed_10m,precipitation_probability',
+      'daily': 'weather_code,temperature_2m_max,temperature_2m_min',
+      'timezone': 'auto',
+      'forecast_days': '7',
+      'wind_speed_unit': 'kmh',
     });
-
-    final response = await http.get(uri);
-    if (response.statusCode != 200) {
-      throw Exception('Geocoding failed (${response.statusCode})');
-    }
-
-    final List<dynamic> data = jsonDecode(response.body);
-    return data.map((e) => City.fromJson(e as Map<String, dynamic>)).toList();
-  }
-
-  Future<City> reverseGeocode(double lat, double lon) async {
-    if (apiKey.isEmpty) {
-      throw Exception(
-        'OWM_API_KEY not set. Run with --dart-define=OWM_API_KEY=...',
-      );
-    }
-
-    final uri = Uri.parse(
-      'https://api.openweathermap.org/geo/1.0/reverse'
-      '?lat=$lat&lon=$lon&limit=1&appid=$apiKey',
-    );
-
-    final response = await http.get(uri);
-    if (response.statusCode != 200) {
-      throw Exception('Geocoding failed (${response.statusCode})');
-    }
-
-    final list = jsonDecode(response.body) as List<dynamic>;
-    if (list.isEmpty) {
-      throw Exception('Could not resolve a name for your location.');
-    }
-    return City.fromJson(list.first as Map<String, dynamic>);
-  }
-
-  Future<CurrentWeather> getCurrentWeather(double lat, double lon) async {
-    final uri = Uri.parse(
-      'https://api.openweathermap.org/data/2.5/weather'
-      '?lat=$lat&lon=$lon&appid=$apiKey&units=metric&lang=es',
-    );
     try {
       final res = await _client.get(uri).timeout(const Duration(seconds: 10));
       if (res.statusCode != 200) {
         throw Exception('Weather request failed (${res.statusCode})');
       }
-      return CurrentWeather.fromJson(
+      return WeatherBundle.fromJson(
         jsonDecode(res.body) as Map<String, dynamic>,
       );
     } on TimeoutException {
@@ -81,29 +40,42 @@ class WeatherService {
     }
   }
 
-  Future<List<ForecastSlot>> getForecast(double lat, double lon) async {
-    final uri = Uri.https('api.openweathermap.org', '/data/2.5/forecast', {
-      'lat': '$lat',
-      'lon': '$lon',
-      'appid': apiKey,
-      'units': 'metric',
-      'lang': 'es',
+  Future<List<City>> searchCities(String query) async {
+    if (query.trim().isEmpty) return [];
+    final uri = Uri.https('geocoding-api.open-meteo.com', '/v1/search', {
+      'name': query,
+      'count': '5',
+      'language': 'es',
+      'format': 'json',
     });
-    try {
-      final res = await _client.get(uri).timeout(const Duration(seconds: 10));
-      if (res.statusCode != 200) {
-        throw Exception('Forecast request failed (${res.statusCode})');
-      }
-      final json = jsonDecode(res.body) as Map<String, dynamic>;
-      final list = json['list'] as List<dynamic>;
-      return list
-          .map((e) => ForecastSlot.fromJson(e as Map<String, dynamic>))
-          .toList();
-    } on TimeoutException {
-      throw Exception('Request timed out. Check your connection.');
-    } on http.ClientException {
-      throw Exception('Connection failed. Check your internet.');
+    final res = await _client.get(uri).timeout(const Duration(seconds: 10));
+    if (res.statusCode != 200) {
+      throw Exception('Geocoding failed (${res.statusCode})');
     }
+    final json = jsonDecode(res.body) as Map<String, dynamic>;
+    final results = (json['results'] as List?) ?? [];
+    return results
+        .map((e) => City.fromJson(e as Map<String, dynamic>))
+        .toList();
+  }
+
+  Future<City> reverseGeocode(double lat, double lon) async {
+    // BigDataCloud: gratis, sin key, pensado para uso cliente
+    final uri = Uri.https(
+      'api.bigdatacloud.net',
+      '/data/reverse-geocode-client',
+      {'latitude': '$lat', 'longitude': '$lon', 'localityLanguage': 'es'},
+    );
+    final res = await _client.get(uri).timeout(const Duration(seconds: 10));
+    if (res.statusCode != 200) {
+      throw Exception('Reverse geocoding failed (${res.statusCode})');
+    }
+    final json = jsonDecode(res.body) as Map<String, dynamic>;
+    final city = (json['city'] as String?)?.trim().isNotEmpty == true
+        ? json['city'] as String
+        : (json['locality'] as String?) ?? 'Mi ubicación';
+    final country = (json['countryName'] as String?) ?? '';
+    return City(name: city, country: country, lat: lat, lon: lon);
   }
 
   void dispose() => _client.close();
