@@ -14,8 +14,8 @@ class Currently extends StatelessWidget {
     return Column(
       mainAxisAlignment: .center,
       children: [
-        const Center(child: Text('Currently')),
-        Center(child: Text(city)),
+        const Padding(padding: EdgeInsets.only(top: 8), child: Text('Today')),
+        Text(city),
         Padding(
           padding: const EdgeInsets.symmetric(vertical: 16.0, horizontal: 30),
           child: ConstrainedBox(

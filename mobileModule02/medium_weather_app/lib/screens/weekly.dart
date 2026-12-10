@@ -14,8 +14,8 @@ class Weekly extends StatelessWidget {
     return Column(
       mainAxisAlignment: .center,
       children: [
-        const Center(child: Text('Today')),
-        Center(child: Text(city)),
+        const Padding(padding: EdgeInsets.only(top: 8), child: Text('Today')),
+        Text(city),
         Padding(
           padding: const EdgeInsets.symmetric(vertical: 8.0, horizontal: 30),
           child: ConstrainedBox(
